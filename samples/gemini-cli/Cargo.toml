@@ -1,0 +1,9 @@
+[package]
+name = "realtime-gemini-cli"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+realtime-ai-runtime = { path = "../.." }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

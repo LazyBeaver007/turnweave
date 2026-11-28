@@ -1,0 +1,12 @@
+[package]
+name = "realtime-ai-runtime"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+description = "Composable streaming processors for Rust, with a Gemini adapter"
+
+[dependencies]
+async-stream = "0.3"
+futures-core = "0.3"
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
