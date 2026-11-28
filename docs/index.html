@@ -6,25 +6,39 @@
   <meta name="description" content="Learn to build real-time voice, reasoning, and tool sessions with Turnweave, a Rust runtime for Gemini Live.">
   <meta name="theme-color" content="#101b21">
   <title>Turnweave Documentation</title>
-  <link rel="stylesheet" href="./style.css?v=ascii">
+  <link rel="canonical" href="https://lazybeaver007.github.io/turnweave/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Turnweave">
+  <meta property="og:title" content="Turnweave — Real-time voice and reasoning in Rust">
+  <meta property="og:description" content="Build Gemini Live voice sessions with independent reasoning and tools. Explore the offline session replay and Rust quickstarts.">
+  <meta property="og:url" content="https://lazybeaver007.github.io/turnweave/">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="./style.css?v=fieldguide">
+  <script src="./guide.js?v=fieldguide" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <div class="top-inner">
       <a class="brand" href="./"><span class="mark" aria-hidden="true">~/</span> Turnweave <span class="brand-docs">Docs</span></a>
-      <a class="top-link" href="https://github.com/LazyBeaver007/turnweave">View on GitHub <span aria-hidden="true">↗</span></a>
+      <div class="top-actions">
+        <button id="search-open" type="button" hidden>Search docs <kbd>/</kbd></button>
+        <a class="top-link" href="https://github.com/LazyBeaver007/turnweave">GitHub <span aria-hidden="true">↗</span></a>
+      </div>
     </div>
   </header>
 
   <div class="layout">
     <aside class="sidebar">
       <nav aria-label="Documentation">
+        <a href="#playground">Session walkthrough</a>
         <a href="#quickstart">Quickstart</a>
         <a href="#gemini-text">Gemini text</a>
         <a href="#live-voice">Live voice</a>
         <a href="#embed">Embed in Rust</a>
         <a href="#architecture">Architecture</a>
+        <a href="#session-lifecycle">Live session wiring</a>
+        <a href="#tool-dispatch">Background reasoning</a>
         <a href="#troubleshooting">Troubleshooting</a>
       </nav>
     </aside>
@@ -38,8 +52,30 @@
   #   #   # #  #  #  ## ## ## #     #   #  # #  #
   #    ###  #   # #   # #   # ##### #   #   #   #####</code></pre>
         <p>Build real-time voice apps in Rust. Keep speech running while independent reasoning and tool tasks do their work.</p>
-        <a class="primary" href="#quickstart">Run the quickstart <span aria-hidden="true">↓</span></a>
+        <div class="hero-actions">
+          <a class="primary" href="#playground">Explore a session <span aria-hidden="true">-&gt;</span></a>
+          <a class="secondary" href="#quickstart">Install and run</a>
+        </div>
       </div>
+
+      <section id="playground" data-search="demo simulation event stream playback delegate interruption">
+        <h2>Watch a session unfold</h2>
+        <p>See how voice, reasoning, and cancellation events cross the runtime. This offline simulation uses scripted events and needs no key or microphone.</p>
+        <div class="terminal" id="demo">
+          <div class="terminal-bar"><span aria-hidden="true">$</span> turnweave / session trace</div>
+          <div class="demo-controls" hidden>
+            <fieldset>
+              <legend class="sr-only">Scenario</legend>
+              <label><input type="radio" name="scene" value="delegate" checked> Delegate a question</label>
+              <label><input type="radio" name="scene" value="interrupt"> Interrupt playback</label>
+            </fieldset>
+            <button type="button" id="demo-run">Run simulation</button>
+          </div>
+          <ol class="demo-events" aria-label="Simulated events"></ol>
+          <p id="demo-status" class="demo-status" role="status">Ready to simulate</p>
+          <noscript><p>Enable JavaScript to replay the two scenarios. The guides below work without it.</p></noscript>
+        </div>
+      </section>
 
       <section id="quickstart">
         <h2>Quickstart</h2>
@@ -105,6 +141,39 @@ async fn main() -&gt; Result&lt;(), PipelineError&gt; {
         <p>Applications own transport and playback. Clear queued speech when an <code>Interrupted</code> event arrives. For the wire format, deadlines, and cancellation semantics, see the <a href="https://github.com/LazyBeaver007/turnweave/blob/main/docs/architecture.md">architecture reference</a>.</p>
       </section>
 
+      <section id="session-lifecycle" data-search="tokio managed session closing shutdown failure cancelled diagnostics trace">
+        <h2>Wire a live session</h2>
+        <p>Allocate a command port and an event port per speech actor. Keep sending input and draining events independently so slow playback cannot starve input.</p>
+        <pre><code>use std::num::NonZeroUsize;
+use realtime_ai_runtime::{live::GeminiLive, session::{Session, port}};
+
+let capacity = NonZeroUsize::new(16).unwrap();
+let (speech_tx, speech_rx) = port(capacity);
+let (events_tx, mut events_rx) = port(capacity);
+let mut session = Session::new();
+let mut trace = session.subscribe();
+let live = GeminiLive::from_env()?;
+session.spawn("speech", live.run(speech_rx, events_tx));</code></pre>
+        <p>This snippet goes inside an async Tokio entry point returning <code>PipelineError</code>. Send <code>SpeechInput::Audio</code> or <code>SpeechInput::Text</code> through <code>speech_tx</code> and read <code>SpeechEvent</code> values from <code>events_rx</code>. Drain <code>trace</code> separately if you want lifecycle diagnostics.</p>
+        <dl class="details">
+          <div><dt>Pause audio</dt><dd>Send <code>SpeechInput::EndAudio</code> to mark a pause while keeping the session open.</dd></div>
+          <div><dt>Handle an interruption</dt><dd>Clear queued playback on <code>SpeechEvent::Interrupted</code>. Route cancellation IDs to <code>Tools</code> if the provider sends them.</dd></div>
+          <div><dt>Stop</dt><dd>Drop the input sender to close input, or call <code>session.shutdown().await</code> to abort remaining tasks.</dd></div>
+        </dl>
+        <p>See the <a href="https://github.com/LazyBeaver007/turnweave/blob/main/examples/live_voice.rs">complete voice example</a> for event forwarding and error handling.</p>
+      </section>
+
+      <section id="tool-dispatch" data-search="llm agent cancellation tool call scheduling concurrency id timeout schema non blocking">
+        <h2>Connect background reasoning</h2>
+        <p>Register each allowed tool with a name, a description, an argument schema, and an async Rust handler. Pass the resulting declarations into <code>GeminiLive::with_tools</code> so the speech model knows which calls it can make.</p>
+        <ol>
+          <li>Convert <code>SpeechEvent::ToolCall</code> into a <code>ToolRequest::Call</code> and preserve its ID.</li>
+          <li>Start <code>Tools::run</code> in its own supervised task with a worker limit and a deadline.</li>
+          <li>Forward each correlated <code>SpeechInput::ToolResult</code> back to the speech actor. Send provider cancellation IDs to the dispatcher.</li>
+        </ol>
+        <p>The example uses a separate Gemini text request for reasoning. A handler can also run local Rust code or call another provider. Validate model-supplied arguments in the handler and decide which side effects it may perform.</p>
+      </section>
+
       <section id="troubleshooting">
         <h2>Troubleshooting</h2>
         <dl class="details">
@@ -118,5 +187,15 @@ async fn main() -&gt; Result&lt;(), PipelineError&gt; {
       <footer>Turnweave · <a href="https://github.com/LazyBeaver007/turnweave/blob/main/LICENSE">MIT license</a></footer>
     </main>
   </div>
+  <dialog id="search-dialog" aria-labelledby="search-title">
+    <div class="search-header">
+      <h2 id="search-title">Find in the guide</h2>
+      <form method="dialog"><button class="search-close" type="submit">Close</button></form>
+    </div>
+    <label class="sr-only" for="search-query">Search documentation</label>
+    <input id="search-query" type="search" placeholder="Search audio, tools, setup…" autocomplete="off">
+    <p id="search-count" role="status"></p>
+    <ul id="search-results"></ul>
+  </dialog>
 </body>
 </html>

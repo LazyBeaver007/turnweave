@@ -14,6 +14,12 @@ Keep a Gemini Live speech session open while separate reasoning and tool tasks r
 
 [Documentation](https://lazybeaver007.github.io/turnweave/) · [Architecture](docs/architecture.md) · [Gemini CLI sample](samples/gemini-cli/) · [Live voice example](examples/live_voice.rs)
 
+## Start here
+
+- [Watch a voice session delegate or handle an interruption](https://lazybeaver007.github.io/turnweave/#playground). The browser replay uses scripted events and needs no credentials.
+- [Run the offline CLI](#quickstart) to verify your Rust setup.
+- [Wire a live session](https://lazybeaver007.github.io/turnweave/#session-lifecycle) or [connect a background reasoning tool](https://lazybeaver007.github.io/turnweave/#tool-dispatch).
+
 ## Quickstart
 
 With stable Rust installed, try the standalone CLI without an API key:
