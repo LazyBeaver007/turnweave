@@ -61,10 +61,14 @@ if (typeof dialog.showModal === 'function') {
   results.addEventListener('click', event => {
     const link = event.target.closest('a');
     if (!link) return;
+    event.preventDefault();
     dialog.close();
-    const target = document.querySelector(link.hash + ' h2');
-    target.setAttribute('tabindex', '-1');
-    target.focus({ preventScroll: true });
+    const section = document.querySelector(link.hash);
+    const heading = section.querySelector('h2');
+    if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+    heading.setAttribute('tabindex', '-1');
+    section.scrollIntoView();
+    heading.focus({ preventScroll: true });
   });
 }
 
