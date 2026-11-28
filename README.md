@@ -1,5 +1,13 @@
 # Turnweave
 
+```text
+##### #   # ####  #   # #   # #####  ###  #   # #####
+  #   #   # #   # ##  # #   # #     #   # #   # #
+  #   #   # ####  # # # # # # ####  ##### #   # ####
+  #   #   # #  #  #  ## ## ## #     #   #  # #  #
+  #    ###  #   # #   # #   # ##### #   #   #   #####
+```
+
 **A Rust runtime for real-time voice, background reasoning, and tools.**
 
 Keep a Gemini Live speech session open while separate reasoning and tool tasks run. Connect them in Rust with bounded, typed channels and supervise them as one session.
@@ -33,6 +41,15 @@ cargo run --locked --example live_voice -- --text "Use your reasoning tool to ex
 The voice example writes mono 24 kHz signed PCM16LE to a **new** file. The [voice guide](https://lazybeaver007.github.io/turnweave/#live-voice) covers audio input, playback format, and model overrides.
 
 ## Pick the API that fits
+
+```text
+input ----> [speech] ----> output
+               | ^
+          call | | result
+        cancel | |
+               v |
+            [tools] <--> [reasoning]
+```
 
 | API | Use it for |
 | --- | --- |

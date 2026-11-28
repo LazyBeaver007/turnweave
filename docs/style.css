@@ -21,7 +21,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .top-inner { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 4.25rem; }
 .brand, .top-link { text-decoration: none; }
 .brand { display: flex; align-items: center; gap: .55rem; color: var(--text); font-weight: 760; }
-.mark { color: var(--accent); font-size: 1.65rem; line-height: 1; }
+.mark { color: var(--accent); font: 700 1rem ui-monospace, Consolas, monospace; }
 .brand-docs { color: var(--muted); font-size: .8rem; font-weight: 500; }
 .top-link { font-size: .9rem; }
 .layout { display: grid; grid-template-columns: minmax(9rem, .24fr) minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 4rem); }
@@ -44,17 +44,32 @@ code { font: .88em ui-monospace, Consolas, monospace; color: var(--accent); over
 pre code { color: var(--text); }
 .details { margin: 1rem 0; }
 .details div { display: grid; grid-template-columns: minmax(7rem, .28fr) 1fr; gap: .8rem; padding: .65rem 0; border-bottom: 1px solid var(--edge); }
-dt, .flow strong { font-weight: 720; }
+dt { font-weight: 720; }
 dd { margin: 0; color: var(--muted); }
-.flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; list-style: none; padding: 0; }
-.flow li { display: grid; border: 1px solid var(--edge); background: var(--panel); border-radius: .6rem; padding: .85rem; }
-.flow span { color: var(--muted); font-size: .84rem; }
+.ascii-wordmark, .ascii-diagram {
+  margin: 0;
+  white-space: pre;
+  color: var(--accent);
+  font: 700 clamp(.52rem, 1.5vw, .93rem)/1.25 ui-monospace, Consolas, monospace;
+}
+.ascii-wordmark { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.ascii-wordmark code, .ascii-diagram code { font: inherit; color: inherit; }
+.ascii-diagram { margin-block: 1rem; font-size: clamp(.67rem, 1.7vw, .95rem); }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--edge); color: var(--muted); font-size: .9rem; }
 @media (max-width: 43rem) {
   .layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .sidebar { border: 0; padding: .8rem 0 0; }
   .sidebar nav { position: static; display: flex; flex-wrap: wrap; gap: .3rem .9rem; }
   main { padding-top: 1.1rem; }
-  .flow { grid-template-columns: 1fr; }
   .details div { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
 }

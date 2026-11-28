@@ -12,7 +12,7 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <div class="top-inner">
-      <a class="brand" href="./"><span class="mark" aria-hidden="true">∿</span> Turnweave <span class="brand-docs">Docs</span></a>
+      <a class="brand" href="./"><span class="mark" aria-hidden="true">~/</span> Turnweave <span class="brand-docs">Docs</span></a>
       <a class="top-link" href="https://github.com/LazyBeaver007/turnweave">View on GitHub <span aria-hidden="true">↗</span></a>
     </div>
   </header>
@@ -31,7 +31,12 @@
 
     <main id="main">
       <div class="hero">
-        <h1>Turnweave</h1>
+        <h1 class="sr-only">Turnweave</h1>
+        <pre class="ascii-wordmark" aria-hidden="true"><code>##### #   # ####  #   # #   # #####  ###  #   # #####
+  #   #   # #   # ##  # #   # #     #   # #   # #
+  #   #   # ####  # # # # # # ####  ##### #   # ####
+  #   #   # #  #  #  ## ## ## #     #   #  # #  #
+  #    ###  #   # #   # #   # ##### #   #   #   #####</code></pre>
         <p>Build real-time voice apps in Rust. Keep speech running while independent reasoning and tool tasks do their work.</p>
         <a class="primary" href="#quickstart">Run the quickstart <span aria-hidden="true">↓</span></a>
       </div>
@@ -90,11 +95,12 @@ async fn main() -&gt; Result&lt;(), PipelineError&gt; {
 
       <section id="architecture">
         <h2>Architecture</h2>
-        <ol class="flow">
-          <li><strong>Input</strong><span>Text or 16 kHz PCM</span></li>
-          <li><strong>Speech actor</strong><span>Persistent Gemini Live session</span></li>
-          <li><strong>Output</strong><span>24 kHz PCM and transcripts</span></li>
-        </ol>
+        <pre class="ascii-diagram" aria-hidden="true"><code>input ----&gt; [speech] ----&gt; output
+               | ^
+          call | | result
+        cancel | |
+               v |
+            [tools] &lt;--&gt; [reasoning]</code></pre>
         <p>The speech actor sends tool calls to a bounded dispatcher. Registered handlers run independently and return results correlated by call ID. The supervisor cancels peer tasks on failure and emits lifecycle events without recording media or prompts.</p>
         <p>Applications own transport and playback. Clear queued speech when an <code>Interrupted</code> event arrives. For the wire format, deadlines, and cancellation semantics, see the <a href="https://github.com/LazyBeaver007/turnweave/blob/main/docs/architecture.md">architecture reference</a>.</p>
       </section>
