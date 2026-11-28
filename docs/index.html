@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Learn to build real-time voice, reasoning, and tool sessions with Turnweave, a Rust runtime for Gemini Live.">
+  <meta name="theme-color" content="#101b21">
+  <title>Turnweave Documentation</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="./"><span class="mark" aria-hidden="true">∿</span> Turnweave <span class="brand-docs">Docs</span></a>
+      <a class="top-link" href="https://github.com/LazyBeaver007/turnweave">View on GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <nav aria-label="Documentation">
+        <a href="#quickstart">Quickstart</a>
+        <a href="#gemini-text">Gemini text</a>
+        <a href="#live-voice">Live voice</a>
+        <a href="#embed">Embed in Rust</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+      </nav>
+    </aside>
+
+    <main id="main">
+      <div class="hero">
+        <h1>Turnweave</h1>
+        <p>Build real-time voice apps in Rust. Keep speech running while independent reasoning and tool tasks do their work.</p>
+        <a class="primary" href="#quickstart">Run the quickstart <span aria-hidden="true">↓</span></a>
+      </div>
+
+      <section id="quickstart">
+        <h2>Quickstart</h2>
+        <p>Install stable Rust with Cargo and clone the repository. The offline sample needs no API key. It passes a prompt through the same typed pipeline used by the Gemini CLI.</p>
+        <pre><code>git clone https://github.com/LazyBeaver007/turnweave.git
+cd turnweave
+cargo run --locked --manifest-path samples/gemini-cli/Cargo.toml -- --offline "Explain WebRTC"</code></pre>
+        <p>Expected output: <code>Received prompt: Explain WebRTC</code>.</p>
+      </section>
+
+      <section id="gemini-text">
+        <h2>Stream Gemini text</h2>
+        <p>Install curl 8.3 or later and set <code>GEMINI_API_KEY</code> in the current shell using your secret manager. Run from the repository root:</p>
+        <pre><code>cargo run --locked --manifest-path samples/gemini-cli/Cargo.toml -- "Explain WebRTC in two sentences."</code></pre>
+        <p>The CLI prints each chunk as it arrives. Set <code>GEMINI_MODEL</code> to override the text model. The <a href="https://github.com/LazyBeaver007/turnweave/tree/main/samples/gemini-cli">sample project</a> includes its own Cargo manifest and source.</p>
+      </section>
+
+      <section id="live-voice">
+        <h2>Run Gemini Live voice</h2>
+        <p>Install Node.js 22+ for the WebSocket bridge and curl 8.3+ for the example’s independent text reasoning tool. Set <code>GEMINI_API_KEY</code> in the current shell.</p>
+        <pre><code>cargo run --locked --example live_voice -- --text "Use your reasoning tool to explain leap years." reply.pcm</code></pre>
+        <p>To send speech instead of a text prompt, provide a mono 16 kHz signed PCM16LE file of up to 60 seconds:</p>
+        <pre><code>cargo run --locked --example live_voice -- --pcm input.pcm reply.pcm</code></pre>
+        <dl class="details">
+          <div><dt>Output</dt><dd>New mono 24 kHz PCM16LE file. The transcript prints to the terminal when the provider sends it.</dd></div>
+          <div><dt>Playback</dt><dd>If you have <code>ffplay</code>, run <code>ffplay -f s16le -ar 24000 -ac 1 reply.pcm</code>.</dd></div>
+          <div><dt>Model</dt><dd>Set <code>GEMINI_LIVE_MODEL</code> to override <code>gemini-3.8-live</code>. The independent reasoning tool uses <code>GEMINI_MODEL</code>.</dd></div>
+        </dl>
+        <p>The <a href="https://github.com/LazyBeaver007/turnweave/blob/main/examples/live_voice.rs">voice example</a> ends after one response. Embed <code>GeminiLive::run</code> in an application session to handle multiple turns.</p>
+      </section>
+
+      <section id="embed">
+        <h2>Embed Turnweave in Rust</h2>
+        <p>If your application sits beside a checkout named <code>turnweave</code>, add these dependencies to its <code>Cargo.toml</code>:</p>
+        <pre><code>[dependencies]
+realtime-ai-runtime = { path = "../turnweave" }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }</code></pre>
+        <p>Put this example in <code>src/main.rs</code> to try an ordered pipeline without credentials:</p>
+        <pre><code>use realtime_ai_runtime::{Pipeline, PipelineError};
+
+#[tokio::main]
+async fn main() -&gt; Result&lt;(), PipelineError&gt; {
+    let mut pipeline = Pipeline::once("hello turnweave".to_owned())
+        .map(|text| text.to_uppercase());
+
+    while let Some(frame) = pipeline.next().await {
+        println!("{}", frame?);
+    }
+    Ok(())
+}</code></pre>
+        <p>Implement <code>Processor&lt;Input&gt;</code> when a stage emits multiple output frames. Use <code>Session</code> and <code>port&lt;T&gt;</code> when input, speech, and tools must progress concurrently.</p>
+      </section>
+
+      <section id="architecture">
+        <h2>Architecture</h2>
+        <ol class="flow">
+          <li><strong>Input</strong><span>Text or 16 kHz PCM</span></li>
+          <li><strong>Speech actor</strong><span>Persistent Gemini Live session</span></li>
+          <li><strong>Output</strong><span>24 kHz PCM and transcripts</span></li>
+        </ol>
+        <p>The speech actor sends tool calls to a bounded dispatcher. Registered handlers run independently and return results correlated by call ID. The supervisor cancels peer tasks on failure and emits lifecycle events without recording media or prompts.</p>
+        <p>Applications own transport and playback. Clear queued speech when an <code>Interrupted</code> event arrives. For the wire format, deadlines, and cancellation semantics, see the <a href="https://github.com/LazyBeaver007/turnweave/blob/main/docs/architecture.md">architecture reference</a>.</p>
+      </section>
+
+      <section id="troubleshooting">
+        <h2>Troubleshooting</h2>
+        <dl class="details">
+          <div><dt>Missing linker on Windows</dt><dd>Install Microsoft C++ Build Tools for the default Windows Rust toolchain.</dd></div>
+          <div><dt>Gemini authentication or model error</dt><dd>Confirm the API key is available in the same terminal and the selected model is available to your Google project.</dd></div>
+          <div><dt>Voice example cannot open the output</dt><dd>Choose a new output filename. The example preserves existing files.</dd></div>
+          <div><dt>Audio sounds distorted</dt><dd>Verify signed little-endian PCM16, mono, at 16 kHz for input and 24 kHz for playback.</dd></div>
+        </dl>
+      </section>
+
+      <footer>Turnweave · <a href="https://github.com/LazyBeaver007/turnweave/blob/main/LICENSE">MIT license</a></footer>
+    </main>
+  </div>
+</body>
+</html>
