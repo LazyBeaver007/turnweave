@@ -6,6 +6,10 @@ use async_stream::try_stream;
 use futures_core::Stream;
 
 pub mod gemini;
+pub mod live;
+pub mod session;
+pub mod speech;
+pub mod tools;
 
 pub type PipelineError = Box<dyn Error + Send + Sync>;
 pub type Frames<T> = Pin<Box<dyn Stream<Item = Result<T, PipelineError>> + Send>>;

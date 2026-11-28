@@ -1,6 +1,6 @@
-# Realtime AI Runtime
+# Turnweave
 
-A code-first Rust framework for composing typed streaming processors. Connect stages with `.then()`, transform frames with `.map()`, and consume results as they arrive. The Gemini adapter streams text from the Gemini Developer API.
+A code-first Rust framework for real-time AI applications. Run a persistent Gemini Live speech session, independent reasoning, and local tools as concurrent actors connected by bounded typed ports.
 
 ## Try it locally
 
@@ -28,13 +28,29 @@ cargo run --locked --manifest-path samples/gemini-cli/Cargo.toml -- "Explain Web
 
 The sample trims the prompt, sends it to Gemini, and prints each text chunk as it arrives. See [the sample README](samples/gemini-cli/README.md) for its layout and options.
 
+## Run a live voice session
+
+Install Node.js 22+ for the Gemini Live WebSocket adapter and curl 8.3+ for the sample's independent reasoning tool. Set `GEMINI_API_KEY` in your terminal environment. The speech model defaults to `gemini-3.8-live`. Set `GEMINI_LIVE_MODEL` to override it.
+
+```powershell
+cargo run --locked --example live_voice -- --text "Use your reasoning tool to explain why leap years skip 1900." reply.pcm
+```
+
+To start from speech, supply a mono 16 kHz signed PCM16LE file:
+
+```powershell
+cargo run --locked --example live_voice -- --pcm input.pcm reply.pcm
+```
+
+The example writes mono 24 kHz PCM16LE speech to a new output file and prints the spoken transcript. It preserves existing output files. This example ends after one response. Use `Session`, `port`, and `GeminiLive::run` directly for a longer-running conversation or a device transport. See [the architecture and wiring](docs/architecture.md).
+
 ## Use the framework from your own Rust project
 
-Add the framework as a dependency. This example assumes your application sits next to a checkout named `realtime-ai-runtime`. Adjust the path to match your layout.
+Add the framework as a dependency. This example assumes your application sits next to a checkout named `turnweave`. Adjust the path to match your layout.
 
 ```toml
 [dependencies]
-realtime-ai-runtime = { path = "../realtime-ai-runtime" }
+realtime-ai-runtime = { path = "../turnweave" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -62,13 +78,14 @@ async fn main() -> Result<(), PipelineError> {
 
 Implement `Processor<Input>` to add a stage that yields zero or more `Frames<Output>` per input. The [local example](examples/local.rs) splits text into words and uppercases them. Use `Pipeline::from_stream` when your input is already a stream.
 
-Each input string starts a separate Gemini text request. See the [architecture and roadmap](docs/architecture.md) for stage lifetimes, backpressure, and planned Gemini Live audio support.
+Each input to the text adapter starts a separate Gemini request. The Live actor holds one stateful connection for bidirectional speech. See the [architecture](docs/architecture.md) for concurrency, backpressure, and cancellation.
 
 ## Development
 
 ```powershell
 cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
+node --test tests/live_bridge.test.mjs
 ```
 
 [MIT license](LICENSE)
